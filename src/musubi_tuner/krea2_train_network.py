@@ -416,6 +416,9 @@ class Krea2NetworkTrainer(NetworkTrainer):
         return network
 
     def on_before_sample_images(self, accelerator, args, epoch, steps, vae, transformer, network, sample_parameters, dit_dtype):
+        super().on_before_sample_images(
+            accelerator, args, epoch, steps, vae, transformer, network, sample_parameters, dit_dtype
+        )
         if args.turbo_dit:
             # Swap RAW -> Turbo base weights for sample generation (LoRA stays hooked and
             # applies on top automatically).

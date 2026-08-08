@@ -17,5 +17,5 @@ image_directory = "dataset"
 cache_directory = "cache"
 mask_directory = "masks"
 resolution = 1024
-# 153 images × 4 repeats = 306 steps/epoch at batch_size 2
-num_repeats = 4
+# Rosaline Came OC: 24 images × 10 repeats = 120 steps/epoch at batch_size 2 (~1440 steps at 12 epochs)
+num_repeats = 10

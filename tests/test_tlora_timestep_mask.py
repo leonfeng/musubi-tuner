@@ -50,10 +50,24 @@ def test_apply_timestep_mask_linear():
     assert torch.allclose(out[:, 2:], torch.zeros_like(out[:, 2:]))
 
 
-def test_apply_timestep_mask_conv2d_broadcast():
+def test_apply_timestep_mask_linear_4d_broadcasts_on_last_dim():
+    """K2 text-fusion projector is Linear over (B, L, D, in) → LoRA rank on last dim."""
     m = _make_module(4)
     m._timestep_mask = torch.tensor([[1.0, 0.0, 1.0, 0.0]])
-    lx = torch.randn(2, 4, 3, 3)
+    lx = torch.randn(2, 86, 256, 4)  # (B, L, D, rank) — must not treat as NCHW
+    out = m._apply_timestep_mask(lx)
+    assert out.shape == lx.shape
+    assert torch.allclose(out[..., 0], lx[..., 0])
+    assert torch.allclose(out[..., 1], torch.zeros_like(out[..., 1]))
+    assert torch.allclose(out[..., 2], lx[..., 2])
+    assert torch.allclose(out[..., 3], torch.zeros_like(out[..., 3]))
+
+
+def test_apply_timestep_mask_conv2d_broadcast():
+    base = nn.Conv2d(8, 8, kernel_size=1, bias=False)
+    m = LoRAModule("test_conv", base, multiplier=1.0, lora_dim=4, alpha=4)
+    m._timestep_mask = torch.tensor([[1.0, 0.0, 1.0, 0.0]])
+    lx = torch.randn(2, 4, 3, 3)  # (N, rank, H, W)
     out = m._apply_timestep_mask(lx)
     assert out.shape == lx.shape
     assert torch.allclose(out[:, 0], lx[:, 0])

@@ -120,13 +120,17 @@ class LoRAModule(torch.nn.Module):
     def _apply_timestep_mask(self, lx: torch.Tensor) -> torch.Tensor:
         """Elementwise T-LoRA gate on the rank bottleneck (after lora_down).
 
-        ``_timestep_mask`` is ``(1, rank)``. Broadcast for Linear activations;
-        reshape for Conv2d/Conv3d where the rank axis is channel dim 1.
+        ``_timestep_mask`` is ``(1, rank)``. For Linear, rank is always the last
+        dim — including 4D+ activations such as K2's text-fusion projector
+        ``(B, L, D, rank)`` — so leave the mask as ``(1, rank)`` and let it
+        broadcast. Only Conv2d/Conv3d put rank on channel dim 1 and need a
+        reshape; do not key off ``lx.ndim`` alone (that breaks Linear 4D).
         """
         mask = self._timestep_mask
-        if lx.ndim == 4:
+        down = self.lora_down[0] if isinstance(self.lora_down, nn.ModuleList) else self.lora_down
+        if isinstance(down, nn.Conv2d):
             mask = mask.view(1, -1, 1, 1)
-        elif lx.ndim == 5:
+        elif isinstance(down, nn.Conv3d):
             mask = mask.view(1, -1, 1, 1, 1)
         return lx * mask
 
